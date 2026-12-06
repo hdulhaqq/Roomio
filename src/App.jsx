@@ -4,6 +4,7 @@ import { AppProvider } from './context/AppContext'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Members from './pages/Members'
 import DashboardUser from './pages/DashboardUser'
 import DetailRuangan from './pages/DetailRuangan'
 import RiwayatPemesanan from './pages/RiwayatPemesanan'
@@ -23,6 +24,8 @@ export default function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/anggota" element={<Members />} />
+          <Route path="/members" element={<Members />} />
 
           {/* User Routes */}
           <Route path="/dashboard" element={<DashboardUser />} />
