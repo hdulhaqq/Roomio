@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Users } from 'lucide-react'
 import RoomioLogo from '../components/RoomioLogo'
 import { useApp } from '../context/AppContext'
 
@@ -76,7 +76,8 @@ export default function Login() {
       </header>
 
       <main className="register-main">
-        <section className="register-card" aria-labelledby="login-heading">
+        <div className="login-stack">
+          <section className="register-card" aria-labelledby="login-heading">
           <RoomioLogo variant="vertical" />
 
           <h1 id="login-heading" className="register-title">
@@ -177,6 +178,13 @@ export default function Login() {
             </Link>
           </p>
         </section>
+
+          <Link to="/members" className="login-members-link">
+            <Users size={15} />
+            <span>Kenalan dengan developer Roomio</span>
+            <ArrowRight size={14} />
+          </Link>
+        </div>
       </main>
 
       <footer className="footer">

@@ -2589,8 +2589,10 @@ body,
 
 .members-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 .member-card {
@@ -2661,14 +2663,40 @@ body,
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
-  .members-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 600px) {
   .members-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.login-stack {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.login-members-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  border: 1px solid #e6eef8;
+  transition: background-color 0.15s ease, transform 0.12s ease,
+    box-shadow 0.15s ease;
+}
+
+.login-members-link:hover {
+  background-color: #edf3fb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }

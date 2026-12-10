@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState } from 'react'
 
 const AppContext = createContext(null)
 
@@ -183,6 +183,33 @@ export function AppProvider({ children }) {
       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
   })
 
+  useEffect(() => {
+    const syncFromBackend = async () => {
+      try {
+        const [roomsRes, bookingsRes, usersRes] = await Promise.all([
+          fetch('/api/rooms'),
+          fetch('/api/bookings'),
+          fetch('/api/users'),
+        ])
+        if (roomsRes.ok) {
+          const data = await roomsRes.json()
+          if (Array.isArray(data.rooms)) setRooms(data.rooms)
+        }
+        if (bookingsRes.ok) {
+          const data = await bookingsRes.json()
+          if (Array.isArray(data.bookings)) setBookings(data.bookings)
+        }
+        if (usersRes.ok) {
+          const data = await usersRes.json()
+          if (Array.isArray(data.users)) setUsers(data.users)
+        }
+      } catch {
+        // Fallback ke state lokal jika backend Python tidak aktif (mis. mode frontend-only Vercel)
+      }
+    }
+    syncFromBackend()
+  }, [])
+
   const addBooking = ({ room, date, startTime, endTime, purpose }) => {
     const nextNumber = bookings.length + 1
     const id = `B${String(nextNumber).padStart(3, '0')}`
@@ -198,6 +225,11 @@ export function AppProvider({ children }) {
       purpose: purpose || 'Kegiatan Akademik',
     }
     setBookings((prev) => [newBooking, ...prev])
+    fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newBooking),
+    }).catch(() => {})
     return newBooking
   }
 
@@ -205,10 +237,16 @@ export function AppProvider({ children }) {
     setBookings((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     )
+    fetch(`/api/bookings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    }).catch(() => {})
   }
 
   const deleteBooking = (id) => {
     setBookings((prev) => prev.filter((item) => item.id !== id))
+    fetch(`/api/bookings/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const addRoom = (roomData) => {
@@ -237,6 +275,11 @@ export function AppProvider({ children }) {
       ],
     }
     setRooms((prev) => [...prev, newRoom])
+    fetch('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(roomData),
+    }).catch(() => {})
   }
 
   const updateRoom = (id, updated) => {
@@ -260,10 +303,16 @@ export function AppProvider({ children }) {
         }
       })
     )
+    fetch(`/api/rooms/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updated),
+    }).catch(() => {})
   }
 
   const deleteRoom = (id) => {
     setRooms((prev) => prev.filter((r) => r.id !== id))
+    fetch(`/api/rooms/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const addUser = (userData) => {
@@ -277,6 +326,11 @@ export function AppProvider({ children }) {
       status: 'Aktif',
     }
     setUsers((prev) => [...prev, newUser])
+    fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    }).catch(() => {})
   }
 
   const toggleUserStatus = (id) => {
@@ -287,14 +341,24 @@ export function AppProvider({ children }) {
           : u
       )
     )
+    fetch(`/api/users/${id}/status`, { method: 'PATCH' }).catch(() => {})
   }
 
   const deleteUser = (id) => {
     setUsers((prev) => prev.filter((u) => u.id !== id))
+    fetch(`/api/users/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const updateProfile = (profileData) => {
     setCurrentUser((prev) => ({ ...prev, ...profileData }))
+    fetch('/api/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: profileData.email || currentUser.email,
+        name: profileData.name || currentUser.name,
+      }),
+    }).catch(() => {})
   }
 
   const loginUser = (userObj) => {
