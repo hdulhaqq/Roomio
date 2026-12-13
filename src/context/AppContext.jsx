@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { API_BASE_URL } from '../config'
 
 const AppContext = createContext(null)
 
@@ -187,9 +188,9 @@ export function AppProvider({ children }) {
     const syncFromBackend = async () => {
       try {
         const [roomsRes, bookingsRes, usersRes] = await Promise.all([
-          fetch('/api/rooms'),
-          fetch('/api/bookings'),
-          fetch('/api/users'),
+          fetch(`${API_BASE_URL}/api/rooms`),
+          fetch(`${API_BASE_URL}/api/bookings`),
+          fetch(`${API_BASE_URL}/api/users`),
         ])
         if (roomsRes.ok) {
           const data = await roomsRes.json()
@@ -225,7 +226,7 @@ export function AppProvider({ children }) {
       purpose: purpose || 'Kegiatan Akademik',
     }
     setBookings((prev) => [newBooking, ...prev])
-    fetch('/api/bookings', {
+    fetch(`${API_BASE_URL}/api/bookings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newBooking),
@@ -237,7 +238,7 @@ export function AppProvider({ children }) {
     setBookings((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     )
-    fetch(`/api/bookings/${id}`, {
+    fetch(`${API_BASE_URL}/api/bookings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -246,7 +247,7 @@ export function AppProvider({ children }) {
 
   const deleteBooking = (id) => {
     setBookings((prev) => prev.filter((item) => item.id !== id))
-    fetch(`/api/bookings/${id}`, { method: 'DELETE' }).catch(() => {})
+    fetch(`${API_BASE_URL}/api/bookings/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const addRoom = (roomData) => {
@@ -275,7 +276,7 @@ export function AppProvider({ children }) {
       ],
     }
     setRooms((prev) => [...prev, newRoom])
-    fetch('/api/rooms', {
+    fetch(`${API_BASE_URL}/api/rooms`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(roomData),
@@ -303,7 +304,7 @@ export function AppProvider({ children }) {
         }
       })
     )
-    fetch(`/api/rooms/${id}`, {
+    fetch(`${API_BASE_URL}/api/rooms/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updated),
@@ -312,7 +313,7 @@ export function AppProvider({ children }) {
 
   const deleteRoom = (id) => {
     setRooms((prev) => prev.filter((r) => r.id !== id))
-    fetch(`/api/rooms/${id}`, { method: 'DELETE' }).catch(() => {})
+    fetch(`${API_BASE_URL}/api/rooms/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const addUser = (userData) => {
@@ -326,7 +327,7 @@ export function AppProvider({ children }) {
       status: 'Aktif',
     }
     setUsers((prev) => [...prev, newUser])
-    fetch('/api/users', {
+    fetch(`${API_BASE_URL}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(userData),
@@ -341,17 +342,17 @@ export function AppProvider({ children }) {
           : u
       )
     )
-    fetch(`/api/users/${id}/status`, { method: 'PATCH' }).catch(() => {})
+    fetch(`${API_BASE_URL}/api/users/${id}/status`, { method: 'PATCH' }).catch(() => {})
   }
 
   const deleteUser = (id) => {
     setUsers((prev) => prev.filter((u) => u.id !== id))
-    fetch(`/api/users/${id}`, { method: 'DELETE' }).catch(() => {})
+    fetch(`${API_BASE_URL}/api/users/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   const updateProfile = (profileData) => {
     setCurrentUser((prev) => ({ ...prev, ...profileData }))
-    fetch('/api/profile', {
+    fetch(`${API_BASE_URL}/api/profile`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

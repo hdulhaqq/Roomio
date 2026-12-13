@@ -6,15 +6,45 @@ di http://127.0.0.1:5000 tanpa dependensi eksternal.
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import time
 
-# 1 Akun Admin + 5 Akun User (Hardcoded)
+
+def _load_env_file():
+    env_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"
+    )
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(env_path)
+    except ImportError:
+        if os.path.exists(env_path):
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    key, val = line.split("=", 1)
+                    os.environ.setdefault(key.strip(), val.strip())
+
+
+_load_env_file()
+
+APP_ENV = os.environ.get("APP_ENV", "development")
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "5000"))
+CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@roomio.ac.id")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+
+# 1 Akun Admin (dari Config) + 5 Akun User
 USERS = [
     {
         "id": "A001",
         "name": "Admin Unit Kampus",
-        "email": "admin@roomio.ac.id",
-        "password": "admin123",
+        "email": ADMIN_EMAIL,
+        "password": ADMIN_PASSWORD,
         "role": "Administrator",
         "status": "Aktif",
         "nim": "ADMIN-001",
@@ -206,7 +236,7 @@ class RoomioHandler(BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
@@ -221,7 +251,7 @@ class RoomioHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
@@ -495,8 +525,8 @@ class RoomioHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("127.0.0.1", 5000), RoomioHandler)
-    print("Roomio Backend API berjalan di http://127.0.0.1:5000")
+    server = ThreadingHTTPServer((HOST, PORT), RoomioHandler)
+    print(f"Roomio Backend API ({APP_ENV}) berjalan di http://{HOST}:{PORT}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

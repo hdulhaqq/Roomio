@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { User, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import RoomioLogo from '../components/RoomioLogo'
+import { API_BASE_URL } from '../config'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -53,7 +54,7 @@ export default function Register() {
 
     setLoading(true)
     try {
-      const res = await fetch('/api/register', {
+      const res = await fetch(`${API_BASE_URL}/api/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
