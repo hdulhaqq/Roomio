@@ -6,15 +6,14 @@ import {
   Shield,
   Search,
   SlidersHorizontal,
-  Plus,
   GraduationCap,
   Trash2,
   ChevronLeft,
   ChevronRight,
-  X,
 } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import CustomSelect from '../../components/CustomSelect'
+import ConfirmModal from '../../components/ConfirmModal'
 import { useApp } from '../../context/AppContext'
 
 const roleFilterOptions = [
@@ -23,21 +22,14 @@ const roleFilterOptions = [
   { value: 'Administrator', label: 'Administrator' },
 ]
 
-const userRoleOptions = [
-  { value: 'Pengguna', label: 'Pengguna' },
-  { value: 'Administrator', label: 'Administrator' },
-]
-
 export default function KelolaPenggunaAdmin() {
-  const { users, addUser, toggleUserStatus, deleteUser } = useApp()
+  const { users, toggleUserStatus, deleteUser } = useApp()
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('Semua')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [form, setForm] = useState({
-    name: '',
-    faculty: 'Fakultas Teknik',
-    email: '',
-    role: 'Pengguna',
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    type: '',
+    user: null,
   })
 
   const filtered = users.filter((u) => {
@@ -49,17 +41,14 @@ export default function KelolaPenggunaAdmin() {
     return matchText && matchRole
   })
 
-  const handleAddUser = (e) => {
-    e.preventDefault()
-    if (!form.name.trim() || !form.email.trim()) return
-    addUser(form)
-    setForm({
-      name: '',
-      faculty: 'Fakultas Teknik',
-      email: '',
-      role: 'Pengguna',
-    })
-    setModalOpen(false)
+  const handleConfirmAction = () => {
+    if (!confirmState.user) return
+    if (confirmState.type === 'delete') {
+      deleteUser(confirmState.user.id)
+    } else if (confirmState.type === 'status') {
+      toggleUserStatus(confirmState.user.id)
+    }
+    setConfirmState({ open: false, type: '', user: null })
   }
 
   return (
@@ -143,15 +132,6 @@ export default function KelolaPenggunaAdmin() {
             variant="white"
             ariaLabel="Filter Role"
           />
-
-          <button
-            type="button"
-            className="btn-navy-solid"
-            onClick={() => setModalOpen(true)}
-          >
-            <Plus size={16} />
-            <span>Tambah Pengguna</span>
-          </button>
         </div>
       </div>
 
@@ -206,7 +186,9 @@ export default function KelolaPenggunaAdmin() {
                         user.status === 'Aktif' ? 'confirmed' : 'cancelled'
                       }`}
                       title="Klik untuk ubah status"
-                      onClick={() => toggleUserStatus(user.id)}
+                      onClick={() =>
+                        setConfirmState({ open: true, type: 'status', user })
+                      }
                     >
                       <span className="pill-dot" />
                       {user.status}
@@ -217,7 +199,9 @@ export default function KelolaPenggunaAdmin() {
                       type="button"
                       className="icon-action-btn danger"
                       title="Hapus Pengguna"
-                      onClick={() => deleteUser(user.id)}
+                      onClick={() =>
+                        setConfirmState({ open: true, type: 'delete', user })
+                      }
                     >
                       <Trash2 size={15} />
                     </button>
@@ -245,76 +229,27 @@ export default function KelolaPenggunaAdmin() {
         </div>
       </section>
 
-      {modalOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3>Tambah Pengguna Baru</h3>
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setModalOpen(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form className="modal-form" onSubmit={handleAddUser}>
-              <label>
-                Nama Lengkap
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Contoh: Raka Pratama"
-                  required
-                />
-              </label>
-              <label>
-                Fakultas / Unit
-                <input
-                  type="text"
-                  value={form.faculty}
-                  onChange={(e) =>
-                    setForm({ ...form, faculty: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="email@gmail.com"
-                  required
-                />
-              </label>
-              <label>
-                Role
-                <CustomSelect
-                  value={form.role}
-                  onChange={(val) => setForm({ ...form, role: val })}
-                  options={userRoleOptions}
-                  variant="bordered"
-                  ariaLabel="Role"
-                />
-              </label>
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-secondary-modal"
-                  onClick={() => setModalOpen(false)}
-                >
-                  Batal
-                </button>
-                <button type="submit" className="btn-primary-modal">
-                  Tambah
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.type === 'delete' ? 'danger' : 'primary'}
+        title={
+          confirmState.type === 'delete'
+            ? 'Hapus Pengguna?'
+            : 'Ubah Status Pengguna?'
+        }
+        message={
+          confirmState.type === 'delete'
+            ? `Apakah Anda yakin ingin menghapus akun "${confirmState.user?.name}"? Tindakan ini tidak dapat dibatalkan.`
+            : `Apakah Anda yakin ingin mengubah status "${confirmState.user?.name}" menjadi ${
+                confirmState.user?.status === 'Aktif' ? 'Nonaktif' : 'Aktif'
+              }?`
+        }
+        confirmText={
+          confirmState.type === 'delete' ? 'Ya, Hapus' : 'Ya, Ubah Status'
+        }
+        onClose={() => setConfirmState({ open: false, type: '', user: null })}
+        onConfirm={handleConfirmAction}
+      />
     </AdminLayout>
   )
 }

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import CustomSelect from '../../components/CustomSelect'
+import ConfirmModal from '../../components/ConfirmModal'
 import { useApp } from '../../context/AppContext'
 
 const capacityFilterOptions = [
@@ -40,6 +41,11 @@ export default function KelolaRuanganAdmin() {
     capacity: '6',
     facilities: 'AC, Smart TV',
     imageName: 'ruang_baru.jpg',
+  })
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    type: '',
+    room: null,
   })
 
   const filtered = rooms.filter((r) => {
@@ -79,11 +85,25 @@ export default function KelolaRuanganAdmin() {
     e.preventDefault()
     if (!form.name.trim()) return
     if (editingId) {
-      updateRoom(editingId, form)
+      setConfirmState({
+        open: true,
+        type: 'edit',
+        room: { id: editingId, name: form.name },
+      })
     } else {
       addRoom(form)
+      setModalOpen(false)
     }
-    setModalOpen(false)
+  }
+
+  const handleConfirmAction = () => {
+    if (confirmState.type === 'edit' && editingId) {
+      updateRoom(editingId, form)
+      setModalOpen(false)
+    } else if (confirmState.type === 'delete' && confirmState.room) {
+      deleteRoom(confirmState.room.id)
+    }
+    setConfirmState({ open: false, type: '', room: null })
   }
 
   const renderFacilityIcon = (label) => {
@@ -213,7 +233,9 @@ export default function KelolaRuanganAdmin() {
                         type="button"
                         className="icon-action-btn danger"
                         title="Hapus Ruangan"
-                        onClick={() => deleteRoom(room.id)}
+                        onClick={() =>
+                          setConfirmState({ open: true, type: 'delete', room })
+                        }
                       >
                         <Trash2 size={15} />
                       </button>
@@ -315,6 +337,26 @@ export default function KelolaRuanganAdmin() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.type === 'delete' ? 'danger' : 'primary'}
+        title={
+          confirmState.type === 'delete'
+            ? 'Hapus Ruangan?'
+            : 'Simpan Perubahan Ruangan?'
+        }
+        message={
+          confirmState.type === 'delete'
+            ? `Apakah Anda yakin ingin menghapus "${confirmState.room?.name}"? Tindakan ini tidak dapat dibatalkan.`
+            : `Apakah Anda yakin ingin menyimpan perubahan data untuk "${confirmState.room?.name}"?`
+        }
+        confirmText={
+          confirmState.type === 'delete' ? 'Ya, Hapus' : 'Ya, Simpan'
+        }
+        onClose={() => setConfirmState({ open: false, type: '', room: null })}
+        onConfirm={handleConfirmAction}
+      />
     </AdminLayout>
   )
 }

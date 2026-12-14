@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
 import CustomSelect from '../../components/CustomSelect'
+import ConfirmModal from '../../components/ConfirmModal'
 import { useApp } from '../../context/AppContext'
 
 const monthOptions = [
@@ -45,6 +46,11 @@ export default function KelolaPemesananAdmin() {
   const [search, setSearch] = useState('')
   const [editingBooking, setEditingBooking] = useState(null)
   const [selectedStatus, setSelectedStatus] = useState('Menunggu')
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    type: '',
+    booking: null,
+  })
 
   const filtered = bookings.filter((b) => {
     const matchStatus =
@@ -64,9 +70,22 @@ export default function KelolaPemesananAdmin() {
   const handleSaveStatus = (e) => {
     e.preventDefault()
     if (editingBooking) {
+      setConfirmState({
+        open: true,
+        type: 'edit',
+        booking: editingBooking,
+      })
+    }
+  }
+
+  const handleConfirmAction = () => {
+    if (confirmState.type === 'edit' && editingBooking) {
       updateBookingStatus(editingBooking.id, selectedStatus)
       setEditingBooking(null)
+    } else if (confirmState.type === 'delete' && confirmState.booking) {
+      deleteBooking(confirmState.booking.id)
     }
+    setConfirmState({ open: false, type: '', booking: null })
   }
 
   return (
@@ -165,7 +184,13 @@ export default function KelolaPemesananAdmin() {
                         type="button"
                         className="icon-action-btn danger"
                         title="Hapus Pemesanan"
-                        onClick={() => deleteBooking(item.id)}
+                        onClick={() =>
+                          setConfirmState({
+                            open: true,
+                            type: 'delete',
+                            booking: item,
+                          })
+                        }
                       >
                         <Trash2 size={15} />
                       </button>
@@ -234,6 +259,28 @@ export default function KelolaPemesananAdmin() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmState.open}
+        variant={confirmState.type === 'delete' ? 'danger' : 'primary'}
+        title={
+          confirmState.type === 'delete'
+            ? 'Hapus Pemesanan?'
+            : 'Ubah Status Pemesanan?'
+        }
+        message={
+          confirmState.type === 'delete'
+            ? `Apakah Anda yakin ingin menghapus data pemesanan "${confirmState.booking?.id}" (${confirmState.booking?.roomName})?`
+            : `Apakah Anda yakin ingin mengubah status pemesanan "${confirmState.booking?.id}" menjadi "${selectedStatus}"?`
+        }
+        confirmText={
+          confirmState.type === 'delete' ? 'Ya, Hapus' : 'Ya, Simpan'
+        }
+        onClose={() =>
+          setConfirmState({ open: false, type: '', booking: null })
+        }
+        onConfirm={handleConfirmAction}
+      />
     </AdminLayout>
   )
 }

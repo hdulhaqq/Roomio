@@ -9,6 +9,7 @@ import {
   DoorOpen,
 } from 'lucide-react'
 import UserLayout from '../components/UserLayout'
+import ConfirmModal from '../components/ConfirmModal'
 import { useApp } from '../context/AppContext'
 
 export default function ProfileUser() {
@@ -20,6 +21,7 @@ export default function ProfileUser() {
   const [email, setEmail] = useState(currentUser.email)
   const [avatarPreview, setAvatarPreview] = useState(currentUser.avatarUrl)
   const [saved, setSaved] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const handlePhotoClick = () => {
     fileInputRef.current?.click()
@@ -40,9 +42,14 @@ export default function ProfileUser() {
     reader.readAsDataURL(file)
   }
 
-  const handleSave = (e) => {
+  const handleSaveRequest = (e) => {
     e.preventDefault()
+    setConfirmOpen(true)
+  }
+
+  const handleConfirmSave = () => {
     updateProfile({ name, email, avatarUrl: avatarPreview })
+    setConfirmOpen(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }
@@ -98,7 +105,7 @@ export default function ProfileUser() {
           </span>
         </div>
 
-        <form className="profile-form-col" onSubmit={handleSave}>
+        <form className="profile-form-col" onSubmit={handleSaveRequest}>
           <div className="profile-field">
             <label htmlFor="prof-name">Nama Lengkap</label>
             <input
@@ -117,17 +124,6 @@ export default function ProfileUser() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </div>
-
-          <div className="profile-readonly-row">
-            <div className="profile-readonly-box">
-              <span className="readonly-label">NIM / IDENTITAS</span>
-              <span className="readonly-value">{currentUser.nim}</span>
-            </div>
-            <div className="profile-readonly-box">
-              <span className="readonly-label">FAKULTAS / PRODI</span>
-              <span className="readonly-value">{currentUser.faculty}</span>
-            </div>
           </div>
 
           <div className="profile-actions-row">
@@ -173,6 +169,15 @@ export default function ProfileUser() {
           </div>
         </div>
       </section>
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        title="Simpan Perubahan Profil?"
+        message="Apakah Anda yakin ingin memperbarui nama dan email profil Anda?"
+        confirmText="Ya, Simpan"
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={handleConfirmSave}
+      />
     </UserLayout>
   )
 }

@@ -1,14 +1,21 @@
 import React, { useState } from 'react'
 import { Check, ShieldCheck } from 'lucide-react'
 import AdminLayout from '../../components/AdminLayout'
+import ConfirmModal from '../../components/ConfirmModal'
 
 export default function ProfilAdmin() {
   const [name, setName] = useState('Admin Unit Kampus')
   const [email, setEmail] = useState('admin@roomio.ac.id')
   const [saved, setSaved] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    setConfirmOpen(true)
+  }
+
+  const handleConfirmSave = () => {
+    setConfirmOpen(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -63,6 +70,15 @@ export default function ProfilAdmin() {
           </div>
         </form>
       </section>
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        title="Simpan Profil Admin?"
+        message="Apakah Anda yakin ingin menyimpan perubahan pada profil administrator?"
+        confirmText="Ya, Simpan"
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={handleConfirmSave}
+      />
     </AdminLayout>
   )
 }

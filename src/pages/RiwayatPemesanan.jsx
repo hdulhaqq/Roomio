@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import UserLayout from '../components/UserLayout'
 import CustomSelect from '../components/CustomSelect'
+import ConfirmModal from '../components/ConfirmModal'
 import { useApp } from '../context/AppContext'
 
 const statusFilterOptions = [
@@ -34,6 +35,7 @@ export default function RiwayatPemesanan() {
   const { bookings, updateBookingStatus } = useApp()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('Semua')
+  const [cancelTarget, setCancelTarget] = useState(null)
 
   const filtered = bookings.filter((b) => {
     const matchesSearch =
@@ -124,7 +126,7 @@ export default function RiwayatPemesanan() {
                         type="button"
                         className="btn-cancel-inline"
                         title="Batalkan reservasi"
-                        onClick={() => updateBookingStatus(item.id, 'Dibatalkan')}
+                        onClick={() => setCancelTarget(item)}
                       >
                         Batalkan
                       </button>
@@ -196,6 +198,21 @@ export default function RiwayatPemesanan() {
           </div>
         </div>
       </section>
+
+      <ConfirmModal
+        isOpen={Boolean(cancelTarget)}
+        variant="danger"
+        title="Batalkan Reservasi?"
+        message={`Apakah Anda yakin ingin membatalkan reservasi ${cancelTarget?.id} (${cancelTarget?.roomName})?`}
+        confirmText="Ya, Batalkan"
+        onClose={() => setCancelTarget(null)}
+        onConfirm={() => {
+          if (cancelTarget) {
+            updateBookingStatus(cancelTarget.id, 'Dibatalkan')
+            setCancelTarget(null)
+          }
+        }}
+      />
     </UserLayout>
   )
 }
