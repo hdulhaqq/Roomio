@@ -3088,3 +3088,9 @@ body,
     text-align: center;
   }
 }
+
+.role-protected-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}

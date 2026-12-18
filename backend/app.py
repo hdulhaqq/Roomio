@@ -480,6 +480,9 @@ class RoomioHandler(BaseHTTPRequestHandler):
             if not user:
                 self._send_json(404, {"message": "Pengguna tidak ditemukan."})
                 return
+            if user["role"] == "Administrator":
+                self._send_json(403, {"message": "Akun Administrator tidak dapat dinonaktifkan."})
+                return
             user["status"] = "Nonaktif" if user["status"] == "Aktif" else "Aktif"
             self._send_json(200, {"user": _safe_user(user)})
             return
@@ -510,6 +513,10 @@ class RoomioHandler(BaseHTTPRequestHandler):
 
         if self.path.startswith("/api/users/"):
             user_id = self.path.split("/api/users/")[-1]
+            target = next((u for u in USERS if u["id"] == user_id), None)
+            if target and target["role"] == "Administrator":
+                self._send_json(403, {"message": "Akun Administrator tidak dapat dihapus."})
+                return
             before = len(USERS)
             USERS[:] = [u for u in USERS if u["id"] != user_id]
             if len(USERS) == before:

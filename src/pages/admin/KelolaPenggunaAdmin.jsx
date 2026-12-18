@@ -43,6 +43,10 @@ export default function KelolaPenggunaAdmin() {
 
   const handleConfirmAction = () => {
     if (!confirmState.user) return
+    if (confirmState.user.role === 'Administrator') {
+      setConfirmState({ open: false, type: '', user: null })
+      return
+    }
     if (confirmState.type === 'delete') {
       deleteUser(confirmState.user.id)
     } else if (confirmState.type === 'status') {
@@ -180,31 +184,50 @@ export default function KelolaPenggunaAdmin() {
                     </span>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className={`status-pill clickable ${
-                        user.status === 'Aktif' ? 'confirmed' : 'cancelled'
-                      }`}
-                      title="Klik untuk ubah status"
-                      onClick={() =>
-                        setConfirmState({ open: true, type: 'status', user })
-                      }
-                    >
-                      <span className="pill-dot" />
-                      {user.status}
-                    </button>
+                    {user.role === 'Administrator' ? (
+                      <span
+                        className="status-pill confirmed"
+                        title="Akun Administrator selalu aktif dan tidak dapat dinonaktifkan"
+                      >
+                        <span className="pill-dot" />
+                        {user.status}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`status-pill clickable ${
+                          user.status === 'Aktif' ? 'confirmed' : 'cancelled'
+                        }`}
+                        title="Klik untuk ubah status"
+                        onClick={() =>
+                          setConfirmState({ open: true, type: 'status', user })
+                        }
+                      >
+                        <span className="pill-dot" />
+                        {user.status}
+                      </button>
+                    )}
                   </td>
                   <td className="text-right">
-                    <button
-                      type="button"
-                      className="icon-action-btn danger"
-                      title="Hapus Pengguna"
-                      onClick={() =>
-                        setConfirmState({ open: true, type: 'delete', user })
-                      }
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {user.role === 'Administrator' ? (
+                      <span
+                        className="role-protected-text"
+                        title="Akun Administrator dilindungi"
+                      >
+                        Dilindungi
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="icon-action-btn danger"
+                        title="Hapus Pengguna"
+                        onClick={() =>
+                          setConfirmState({ open: true, type: 'delete', user })
+                        }
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

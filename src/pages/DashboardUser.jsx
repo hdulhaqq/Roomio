@@ -17,19 +17,15 @@ const dateOptions = [
   { value: '26 Okt 2026', label: '26 Okt 2026' },
 ]
 
-const startTimeOptions = [
-  { value: '08:00 WIB', label: '08:00 WIB' },
-  { value: '10:00 WIB', label: '10:00 WIB' },
-  { value: '13:00 WIB', label: '13:00 WIB' },
-  { value: '15:00 WIB', label: '15:00 WIB' },
-]
+const ALL_FILTER_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
-const endTimeOptions = [
-  { value: '10:00 WIB', label: '10:00 WIB' },
-  { value: '12:00 WIB', label: '12:00 WIB' },
-  { value: '15:00 WIB', label: '15:00 WIB' },
-  { value: '17:00 WIB', label: '17:00 WIB' },
-]
+const formatFilterTime = (h) => `${String(h).padStart(2, '0')}:00 WIB`
+const parseFilterHour = (str) => parseInt(str.split(':')[0], 10)
+
+const startTimeOptions = ALL_FILTER_HOURS.filter((h) => h < 19).map((h) => ({
+  value: formatFilterTime(h),
+  label: formatFilterTime(h),
+}))
 
 const capacityOptions = [
   { value: 'all', label: 'Semua Kapasitas' },
@@ -47,6 +43,22 @@ export default function DashboardUser() {
   const [endTime, setEndTime] = useState('12:00 WIB')
   const [capacityFilter, setCapacityFilter] = useState('all')
   const [appliedCapacity, setAppliedCapacity] = useState('all')
+
+  const startHour = parseFilterHour(startTime)
+  const validEndTimeOptions = ALL_FILTER_HOURS.filter(
+    (h) => h > startHour && h <= 19
+  ).map((h) => ({
+    value: formatFilterTime(h),
+    label: formatFilterTime(h),
+  }))
+
+  const handleStartTimeChange = (newStart) => {
+    setStartTime(newStart)
+    const newStartHour = parseFilterHour(newStart)
+    if (parseFilterHour(endTime) <= newStartHour) {
+      setEndTime(formatFilterTime(Math.min(19, newStartHour + 2)))
+    }
+  }
 
   const handleSearch = (e) => {
     e.preventDefault()
@@ -76,7 +88,7 @@ export default function DashboardUser() {
 
           <CustomSelect
             value={startTime}
-            onChange={setStartTime}
+            onChange={handleStartTimeChange}
             options={startTimeOptions}
             icon={<Clock size={16} />}
             variant="white-shadow"
@@ -86,7 +98,7 @@ export default function DashboardUser() {
           <CustomSelect
             value={endTime}
             onChange={setEndTime}
-            options={endTimeOptions}
+            options={validEndTimeOptions}
             icon={<Clock size={16} />}
             variant="white-shadow"
             ariaLabel="Jam Selesai"

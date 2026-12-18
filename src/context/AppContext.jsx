@@ -335,6 +335,8 @@ export function AppProvider({ children }) {
   }
 
   const toggleUserStatus = (id) => {
+    const target = users.find((u) => u.id === id)
+    if (target?.role === 'Administrator') return
     setUsers((prev) =>
       prev.map((u) =>
         u.id === id
@@ -346,6 +348,8 @@ export function AppProvider({ children }) {
   }
 
   const deleteUser = (id) => {
+    const target = users.find((u) => u.id === id)
+    if (target?.role === 'Administrator') return
     setUsers((prev) => prev.filter((u) => u.id !== id))
     fetch(`${API_BASE_URL}/api/users/${id}`, { method: 'DELETE' }).catch(() => {})
   }

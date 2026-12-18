@@ -16,19 +16,17 @@ import UserLayout from '../components/UserLayout'
 import CustomSelect from '../components/CustomSelect'
 import { useApp } from '../context/AppContext'
 
-const startJamOptions = [
-  { value: '08.00', label: '08.00 WIB' },
-  { value: '10.00', label: '10.00 WIB' },
-  { value: '13.00', label: '13.00 WIB' },
-  { value: '15.00', label: '15.00 WIB' },
-]
+const ALL_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+const MAX_BOOKING_HOURS = 3
 
-const endJamOptions = [
-  { value: '10.00', label: '10.00 WIB' },
-  { value: '12.00', label: '12.00 WIB' },
-  { value: '15.00', label: '15.00 WIB' },
-  { value: '17.00', label: '17.00 WIB' },
-]
+const formatJamOption = (hour) => {
+  const val = `${String(hour).padStart(2, '0')}.00`
+  return { value: val, label: `${val} WIB` }
+}
+
+const parseHour = (timeStr) => (timeStr ? parseInt(timeStr.split('.')[0], 10) : null)
+
+const startJamOptions = ALL_HOURS.filter((h) => h < 19).map(formatJamOption)
 
 export default function DetailRuangan() {
   const { id } = useParams()
@@ -45,12 +43,41 @@ export default function DetailRuangan() {
 
   const photos = room.gallery?.length ? room.gallery : [room.imageUrl]
 
+  const startHour = parseHour(startTime)
+  const validEndJamOptions = ALL_HOURS.filter((h) => {
+    if (startHour === null) return h >= 9 && h <= 19
+    return h > startHour && h <= Math.min(19, startHour + MAX_BOOKING_HOURS)
+  }).map(formatJamOption)
+
+  const handleStartTimeChange = (newStart) => {
+    setStartTime(newStart)
+    const newStartHour = parseHour(newStart)
+    const currentEndHour = parseHour(endTime)
+    if (
+      currentEndHour !== null &&
+      (currentEndHour <= newStartHour ||
+        currentEndHour - newStartHour > MAX_BOOKING_HOURS)
+    ) {
+      setEndTime('')
+    }
+    if (message.text) setMessage({ type: '', text: '' })
+  }
+
   const handleBooking = (e) => {
     e.preventDefault()
     if (!startTime || !endTime) {
       setMessage({
         type: 'error',
         text: 'Silakan pilih Jam Mulai dan Jam Selesai terlebih dahulu.',
+      })
+      return
+    }
+    const sHour = parseHour(startTime)
+    const eHour = parseHour(endTime)
+    if (eHour <= sHour || eHour > 19 || eHour - sHour > MAX_BOOKING_HOURS) {
+      setMessage({
+        type: 'error',
+        text: 'Jam selesai harus setelah jam mulai (maks. 3 jam, paling malam 19.00 WIB).',
       })
       return
     }
@@ -193,7 +220,7 @@ export default function DetailRuangan() {
                   <label className="booking-label">Jam Mulai</label>
                   <CustomSelect
                     value={startTime}
-                    onChange={setStartTime}
+                    onChange={handleStartTimeChange}
                     options={startJamOptions}
                     placeholder="Pilih Jam"
                     icon={<Clock size={16} />}
@@ -206,8 +233,11 @@ export default function DetailRuangan() {
                   <label className="booking-label">Jam Selesai</label>
                   <CustomSelect
                     value={endTime}
-                    onChange={setEndTime}
-                    options={endJamOptions}
+                    onChange={(val) => {
+                      setEndTime(val)
+                      if (message.text) setMessage({ type: '', text: '' })
+                    }}
+                    options={validEndJamOptions}
                     placeholder="Pilih Jam"
                     icon={<Clock size={16} />}
                     variant="soft"
