@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { formatIndonesianDate, getTodayISO } from '../utils/dateUtils'
 
 const AppContext = createContext(null)
 
@@ -170,19 +171,68 @@ const initialUsers = [
   },
 ]
 
+const STORAGE_KEYS = {
+  rooms: 'roomio_rooms_v1',
+  bookings: 'roomio_bookings_v1',
+  users: 'roomio_users_v1',
+  currentUser: 'roomio_current_user_v1',
+}
+
+function loadFromStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    return JSON.parse(raw)
+  } catch {
+    return fallback
+  }
+}
+
 export function AppProvider({ children }) {
-  const [rooms, setRooms] = useState(initialRooms)
-  const [bookings, setBookings] = useState(initialBookings)
-  const [users, setUsers] = useState(initialUsers)
-  const [currentUser, setCurrentUser] = useState({
-    name: 'Budi Santoso',
-    email: 'budi@gmail.com',
-    nim: '220401010048',
-    faculty: 'Teknik Informatika',
-    role: 'user',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-  })
+  const [rooms, setRooms] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.rooms, initialRooms)
+  )
+  const [bookings, setBookings] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.bookings, initialBookings)
+  )
+  const [users, setUsers] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.users, initialUsers)
+  )
+  const [currentUser, setCurrentUser] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.currentUser, {
+      name: 'Budi Santoso',
+      email: 'budi@gmail.com',
+      nim: '220401010048',
+      faculty: 'Teknik Informatika',
+      role: 'user',
+      avatarUrl:
+        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    })
+  )
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.rooms, JSON.stringify(rooms))
+    } catch {}
+  }, [rooms])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookings))
+    } catch {}
+  }, [bookings])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users))
+    } catch {}
+  }, [users])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(currentUser))
+    } catch {}
+  }, [currentUser])
 
   useEffect(() => {
     const syncFromBackend = async () => {
@@ -214,13 +264,14 @@ export function AppProvider({ children }) {
   const addBooking = ({ room, date, startTime, endTime, purpose }) => {
     const nextNumber = bookings.length + 1
     const id = `B${String(nextNumber).padStart(3, '0')}`
+    const formattedDate = formatIndonesianDate(date || getTodayISO())
     const newBooking = {
       id,
       roomId: room.id,
       roomName: room.name,
       location: room.location,
       userName: currentUser.name,
-      date: date || '30 Maret 2026',
+      date: formattedDate,
       time: `${startTime} - ${endTime}`,
       status: 'Menunggu',
       purpose: purpose || 'Kegiatan Akademik',

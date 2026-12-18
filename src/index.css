@@ -3094,3 +3094,35 @@ body,
   font-weight: 600;
   color: var(--text-muted);
 }
+
+.filter-date-pill {
+  height: 44px;
+}
+
+.filter-date-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  outline: none;
+  cursor: pointer;
+}
+
+.room-badge-available.busy {
+  color: #92400e;
+}
+
+.status-dot-amber {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #f59e0b;
+  display: inline-block;
+}
+
+.slot-free-text.full {
+  color: #dc2626;
+}

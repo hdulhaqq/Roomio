@@ -29,7 +29,7 @@ export default function DashboardAdmin() {
             <Armchair size={22} />
           </div>
           <div className="admin-kpi-text">
-            <div className="admin-kpi-value">{rooms.length + 10}</div>
+            <div className="admin-kpi-value">{rooms.length}</div>
             <div className="admin-kpi-label">Total Ruangan</div>
           </div>
         </button>
@@ -43,7 +43,7 @@ export default function DashboardAdmin() {
             <FileEdit size={22} />
           </div>
           <div className="admin-kpi-text">
-            <div className="admin-kpi-value">{bookings.length + 6}</div>
+            <div className="admin-kpi-value">{bookings.length}</div>
             <div className="admin-kpi-label">Total Pemesanan</div>
           </div>
         </button>

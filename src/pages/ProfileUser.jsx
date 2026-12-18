@@ -14,8 +14,21 @@ import { useApp } from '../context/AppContext'
 
 export default function ProfileUser() {
   const navigate = useNavigate()
-  const { currentUser, updateProfile } = useApp()
+  const { currentUser, bookings, updateProfile } = useApp()
   const fileInputRef = useRef(null)
+
+  const successCount = bookings.filter(
+    (b) => b.status === 'Dikonfirmasi' || b.status === 'Selesai'
+  ).length
+  const pendingCount = bookings.filter((b) => b.status === 'Menunggu').length
+  const favoriteRoom = (() => {
+    if (bookings.length === 0) return '-'
+    const counts = {}
+    bookings.forEach((b) => {
+      counts[b.roomName] = (counts[b.roomName] || 0) + 1
+    })
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
+  })()
 
   const [name, setName] = useState(currentUser.name)
   const [email, setEmail] = useState(currentUser.email)
@@ -144,7 +157,7 @@ export default function ProfileUser() {
             <Calendar size={20} />
           </div>
           <div>
-            <div className="summary-stat-value-lg">12</div>
+            <div className="summary-stat-value-lg">{successCount}</div>
             <div className="summary-stat-label">Peminjaman Sukses</div>
           </div>
         </div>
@@ -154,7 +167,7 @@ export default function ProfileUser() {
             <ClipboardCheck size={20} />
           </div>
           <div>
-            <div className="summary-stat-value-lg">1</div>
+            <div className="summary-stat-value-lg">{pendingCount}</div>
             <div className="summary-stat-label">Menunggu Konfirmasi</div>
           </div>
         </div>
@@ -164,7 +177,7 @@ export default function ProfileUser() {
             <DoorOpen size={20} />
           </div>
           <div>
-            <div className="summary-stat-value-lg">Lab 3</div>
+            <div className="summary-stat-value-lg">{favoriteRoom}</div>
             <div className="summary-stat-label">Ruangan Favorit</div>
           </div>
         </div>

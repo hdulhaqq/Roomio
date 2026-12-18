@@ -15,33 +15,67 @@ import {
 import UserLayout from '../components/UserLayout'
 import CustomSelect from '../components/CustomSelect'
 import { useApp } from '../context/AppContext'
+import {
+  formatIndonesianDate,
+  getTodayISO,
+  parseBookingRange,
+} from '../utils/dateUtils'
 
 const ALL_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 const MAX_BOOKING_HOURS = 3
+
+const DAILY_SESSIONS = [
+  { label: '08.00 - 11.00 WIB', start: 8, end: 11 },
+  { label: '11.00 - 14.00 WIB', start: 11, end: 14 },
+  { label: '14.00 - 17.00 WIB', start: 14, end: 17 },
+  { label: '17.00 - 19.00 WIB', start: 17, end: 19 },
+]
 
 const formatJamOption = (hour) => {
   const val = `${String(hour).padStart(2, '0')}.00`
   return { value: val, label: `${val} WIB` }
 }
 
-const parseHour = (timeStr) => (timeStr ? parseInt(timeStr.split('.')[0], 10) : null)
+const parseHour = (timeStr) =>
+  timeStr ? parseInt(timeStr.split('.')[0], 10) : null
 
 const startJamOptions = ALL_HOURS.filter((h) => h < 19).map(formatJamOption)
 
 export default function DetailRuangan() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { rooms, addBooking } = useApp()
+  const { rooms, bookings, addBooking } = useApp()
 
   const room = rooms.find((r) => r.id === id) || rooms[0]
+  const todayISO = getTodayISO()
+
   const [activePhoto, setActivePhoto] = useState(0)
-  const [date, setDate] = useState('2026-03-30')
+  const [date, setDate] = useState(todayISO)
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
   const [purpose, setPurpose] = useState('')
   const [message, setMessage] = useState({ type: '', text: '' })
 
   const photos = room.gallery?.length ? room.gallery : [room.imageUrl]
+
+  const formattedSelectedDate = formatIndonesianDate(date)
+  const activeBookingsForDate = bookings.filter((b) => {
+    if (b.roomId !== room.id && b.roomName !== room.name) return false
+    if (b.status === 'Dibatalkan' || b.status === 'Ditolak') return false
+    return b.date === formattedSelectedDate
+  })
+
+  const sessionStatuses = DAILY_SESSIONS.map((session) => {
+    const isBusy = activeBookingsForDate.some((b) => {
+      const range = parseBookingRange(b.time)
+      if (!range) return false
+      const [bStart, bEnd] = range
+      return session.start < bEnd && session.end > bStart
+    })
+    return { ...session, isBusy }
+  })
+
+  const freeSessionCount = sessionStatuses.filter((s) => !s.isBusy).length
 
   const startHour = parseHour(startTime)
   const validEndJamOptions = ALL_HOURS.filter((h) => {
@@ -65,6 +99,13 @@ export default function DetailRuangan() {
 
   const handleBooking = (e) => {
     e.preventDefault()
+    if (!date || date < todayISO) {
+      setMessage({
+        type: 'error',
+        text: 'Tanggal pemesanan tidak boleh sebelum hari ini.',
+      })
+      return
+    }
     if (!startTime || !endTime) {
       setMessage({
         type: 'error',
@@ -81,6 +122,21 @@ export default function DetailRuangan() {
       })
       return
     }
+
+    const hasConflict = activeBookingsForDate.some((b) => {
+      const range = parseBookingRange(b.time)
+      if (!range) return false
+      const [bStart, bEnd] = range
+      return sHour < bEnd && eHour > bStart
+    })
+    if (hasConflict) {
+      setMessage({
+        type: 'error',
+        text: 'Jadwal tersebut sudah terpesan. Silakan pilih jam lain yang tersedia.',
+      })
+      return
+    }
+
     addBooking({
       room,
       date,
@@ -119,9 +175,19 @@ export default function DetailRuangan() {
               alt={room.name}
               className="detail-main-photo"
             />
-            <span className="room-badge-available">
-              <span className="status-dot-green" />
-              Tersedia
+            <span
+              className={`room-badge-available ${
+                freeSessionCount === 0 ? 'busy' : ''
+              }`}
+            >
+              <span
+                className={
+                  freeSessionCount === 0
+                    ? 'status-dot-amber'
+                    : 'status-dot-green'
+                }
+              />
+              {freeSessionCount === 0 ? 'Penuh' : 'Tersedia'}
             </span>
             <div className="detail-photo-caption">
               <Camera size={14} />
@@ -202,15 +268,19 @@ export default function DetailRuangan() {
             <form className="booking-form" onSubmit={handleBooking}>
               <div className="booking-field">
                 <label className="booking-label" htmlFor="booking-date">
-                  Tanggal
+                  Tanggal ({formattedSelectedDate})
                 </label>
                 <div className="booking-input-box">
                   <Calendar size={16} className="booking-input-icon" />
                   <input
                     id="booking-date"
                     type="date"
+                    min={todayISO}
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={(e) => {
+                      setDate(e.target.value || todayISO)
+                      if (message.text) setMessage({ type: '', text: '' })
+                    }}
                   />
                 </div>
               </div>
@@ -264,14 +334,25 @@ export default function DetailRuangan() {
 
               <div className="slot-status-box">
                 <div className="slot-status-header">
-                  <span>Slot Tersedia Hari Ini</span>
-                  <span className="slot-free-text">4 Sesi Bebas</span>
+                  <span>Slot Tersedia ({formattedSelectedDate})</span>
+                  <span
+                    className={`slot-free-text ${
+                      freeSessionCount === 0 ? 'full' : ''
+                    }`}
+                  >
+                    {freeSessionCount} Sesi Bebas
+                  </span>
                 </div>
-                <div className="slot-bars" aria-hidden="true">
-                  <span className="slot-bar free" />
-                  <span className="slot-bar busy" />
-                  <span className="slot-bar free" />
-                  <span className="slot-bar free" />
+                <div className="slot-bars">
+                  {sessionStatuses.map((s) => (
+                    <span
+                      key={s.label}
+                      className={`slot-bar ${s.isBusy ? 'busy' : 'free'}`}
+                      title={`${s.label}: ${
+                        s.isBusy ? 'Sudah Terpesan' : 'Tersedia'
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
 

@@ -32,6 +32,12 @@ export default function KelolaPenggunaAdmin() {
     user: null,
   })
 
+  const totalUsers = users.length
+  const activeUsers = users.filter((u) => u.status === 'Aktif').length
+  const inactiveUsers = users.filter((u) => u.status !== 'Aktif').length
+  const adminUsers = users.filter((u) => u.role === 'Administrator').length
+  const activePct = totalUsers ? ((activeUsers / totalUsers) * 100).toFixed(1) : '0.0'
+
   const filtered = users.filter((u) => {
     const matchText =
       u.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -62,8 +68,8 @@ export default function KelolaPenggunaAdmin() {
         <div className="admin-stat-card-sm">
           <div>
             <div className="stat-card-eyebrow">TOTAL PENGGUNA</div>
-            <div className="stat-card-num">1,248</div>
-            <div className="stat-card-note green">&uarr; +12% bulan ini</div>
+            <div className="stat-card-num">{totalUsers}</div>
+            <div className="stat-card-note green">Terdaftar di sistem</div>
           </div>
           <div className="stat-card-badge blue">
             <Users size={18} />
@@ -73,8 +79,8 @@ export default function KelolaPenggunaAdmin() {
         <div className="admin-stat-card-sm">
           <div>
             <div className="stat-card-eyebrow">AKUN AKTIF</div>
-            <div className="stat-card-num">1,205</div>
-            <div className="stat-card-note">96.5% partisipasi</div>
+            <div className="stat-card-num">{activeUsers}</div>
+            <div className="stat-card-note">{activePct}% partisipasi</div>
           </div>
           <div className="stat-card-badge green">
             <ShieldCheck size={18} />
@@ -84,7 +90,7 @@ export default function KelolaPenggunaAdmin() {
         <div className="admin-stat-card-sm">
           <div>
             <div className="stat-card-eyebrow">NONAKTIF / DITANGGUHKAN</div>
-            <div className="stat-card-num">43</div>
+            <div className="stat-card-num">{inactiveUsers}</div>
             <div className="stat-card-note">Perlu verifikasi ulang</div>
           </div>
           <div className="stat-card-badge slate">
@@ -95,7 +101,7 @@ export default function KelolaPenggunaAdmin() {
         <div className="admin-stat-card-sm">
           <div>
             <div className="stat-card-eyebrow">AKSES ADMINISTRATOR</div>
-            <div className="stat-card-num">8</div>
+            <div className="stat-card-num">{adminUsers}</div>
             <div className="stat-card-note">Tingkat Fakultas/Unit</div>
           </div>
           <div className="stat-card-badge navy">

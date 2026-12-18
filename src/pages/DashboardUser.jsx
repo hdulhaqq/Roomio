@@ -10,12 +10,11 @@ import {
 import UserLayout from '../components/UserLayout'
 import CustomSelect from '../components/CustomSelect'
 import { useApp } from '../context/AppContext'
-
-const dateOptions = [
-  { value: '24 Okt 2026', label: '24 Okt 2026' },
-  { value: '25 Okt 2026', label: '25 Okt 2026' },
-  { value: '26 Okt 2026', label: '26 Okt 2026' },
-]
+import {
+  formatIndonesianDate,
+  getTodayISO,
+  parseBookingRange,
+} from '../utils/dateUtils'
 
 const ALL_FILTER_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
@@ -35,14 +34,20 @@ const capacityOptions = [
 ]
 
 export default function DashboardUser() {
-  const { rooms } = useApp()
+  const { rooms, bookings } = useApp()
   const navigate = useNavigate()
 
-  const [date, setDate] = useState('24 Okt 2026')
+  const todayISO = getTodayISO()
+  const [date, setDate] = useState(todayISO)
   const [startTime, setStartTime] = useState('10:00 WIB')
   const [endTime, setEndTime] = useState('12:00 WIB')
   const [capacityFilter, setCapacityFilter] = useState('all')
-  const [appliedCapacity, setAppliedCapacity] = useState('all')
+  const [appliedFilters, setAppliedFilters] = useState({
+    date: todayISO,
+    startTime: '10:00 WIB',
+    endTime: '12:00 WIB',
+    capacity: 'all',
+  })
 
   const startHour = parseFilterHour(startTime)
   const validEndTimeOptions = ALL_FILTER_HOURS.filter(
@@ -62,12 +67,35 @@ export default function DashboardUser() {
 
   const handleSearch = (e) => {
     e.preventDefault()
-    setAppliedCapacity(capacityFilter)
+    setAppliedFilters({
+      date,
+      startTime,
+      endTime,
+      capacity: capacityFilter,
+    })
+  }
+
+  const isRoomAvailable = (room) => {
+    const targetDate = formatIndonesianDate(appliedFilters.date)
+    const reqStart = parseFilterHour(appliedFilters.startTime)
+    const reqEnd = parseFilterHour(appliedFilters.endTime)
+
+    const hasConflict = bookings.some((b) => {
+      if (b.roomId !== room.id && b.roomName !== room.name) return false
+      if (b.status === 'Dibatalkan' || b.status === 'Ditolak') return false
+      if (b.date !== targetDate) return false
+      const range = parseBookingRange(b.time)
+      if (!range) return false
+      const [bStart, bEnd] = range
+      return reqStart < bEnd && reqEnd > bStart
+    })
+
+    return !hasConflict
   }
 
   const filteredRooms = rooms.filter((room) => {
-    if (appliedCapacity === 'all') return true
-    return room.capacity >= Number(appliedCapacity)
+    if (appliedFilters.capacity === 'all') return true
+    return room.capacity >= Number(appliedFilters.capacity)
   })
 
   return (
@@ -77,14 +105,17 @@ export default function DashboardUser() {
         <h1 className="search-banner-title">Cari Ruangan Tersedia</h1>
 
         <form className="search-filter-bar" onSubmit={handleSearch}>
-          <CustomSelect
-            value={date}
-            onChange={setDate}
-            options={dateOptions}
-            icon={<Calendar size={16} />}
-            variant="white-shadow"
-            ariaLabel="Tanggal"
-          />
+          <div className="filter-pill filter-date-pill">
+            <Calendar size={16} className="filter-icon" />
+            <input
+              type="date"
+              min={todayISO}
+              value={date}
+              onChange={(e) => setDate(e.target.value || todayISO)}
+              aria-label="Tanggal"
+              className="filter-date-input"
+            />
+          </div>
 
           <CustomSelect
             value={startTime}
@@ -122,49 +153,60 @@ export default function DashboardUser() {
 
       {/* Room Cards Grid */}
       <section className="rooms-grid" aria-label="Daftar Ruangan">
-        {filteredRooms.map((room) => (
-          <article key={room.id} className="room-card">
-            <div className="room-card-img-wrap">
-              <img
-                src={room.imageUrl}
-                alt={room.name}
-                className="room-card-img"
-              />
-              <span className="room-badge-available">
-                <span className="status-dot-green" />
-                Tersedia
-              </span>
-            </div>
-
-            <div className="room-card-body">
-              <h2 className="room-card-title">{room.name}</h2>
-
-              <div className="room-meta-list">
-                <div className="room-meta-item">
-                  <Users size={15} className="room-meta-icon" />
-                  <span>
-                    Kapasitas : <strong>{room.capacity} Orang</strong>
-                  </span>
-                </div>
-                <div className="room-meta-item">
-                  <CheckCircle2 size={15} className="room-meta-icon" />
-                  <span>
-                    Fasilitas :{' '}
-                    <strong>{room.shortFacilities.join(', ')}</strong>
-                  </span>
-                </div>
+        {filteredRooms.map((room) => {
+          const available = isRoomAvailable(room)
+          return (
+            <article key={room.id} className="room-card">
+              <div className="room-card-img-wrap">
+                <img
+                  src={room.imageUrl}
+                  alt={room.name}
+                  className="room-card-img"
+                />
+                <span
+                  className={`room-badge-available ${
+                    available ? '' : 'busy'
+                  }`}
+                >
+                  <span
+                    className={
+                      available ? 'status-dot-green' : 'status-dot-amber'
+                    }
+                  />
+                  {available ? 'Tersedia' : 'Terjadwal'}
+                </span>
               </div>
 
-              <button
-                type="button"
-                className="btn-detail-soft"
-                onClick={() => navigate(`/ruangan/${room.id}`)}
-              >
-                Lihat Detail
-              </button>
-            </div>
-          </article>
-        ))}
+              <div className="room-card-body">
+                <h2 className="room-card-title">{room.name}</h2>
+
+                <div className="room-meta-list">
+                  <div className="room-meta-item">
+                    <Users size={15} className="room-meta-icon" />
+                    <span>
+                      Kapasitas : <strong>{room.capacity} Orang</strong>
+                    </span>
+                  </div>
+                  <div className="room-meta-item">
+                    <CheckCircle2 size={15} className="room-meta-icon" />
+                    <span>
+                      Fasilitas :{' '}
+                      <strong>{room.shortFacilities.join(', ')}</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-detail-soft"
+                  onClick={() => navigate(`/ruangan/${room.id}`)}
+                >
+                  Lihat Detail
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </section>
     </UserLayout>
   )

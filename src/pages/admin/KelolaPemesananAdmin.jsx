@@ -12,11 +12,7 @@ import AdminLayout from '../../components/AdminLayout'
 import CustomSelect from '../../components/CustomSelect'
 import ConfirmModal from '../../components/ConfirmModal'
 import { useApp } from '../../context/AppContext'
-
-const monthOptions = [
-  { value: 'November 2026', label: 'November 2026' },
-  { value: 'Desember 2026', label: 'Desember 2026' },
-]
+import { extractMonthYear } from '../../utils/dateUtils'
 
 const statusOptions = [
   { value: 'Semua Status', label: 'Semua Status' },
@@ -41,7 +37,7 @@ const statusClassMap = {
 
 export default function KelolaPemesananAdmin() {
   const { bookings, updateBookingStatus, deleteBooking } = useApp()
-  const [monthFilter, setMonthFilter] = useState('November 2026')
+  const [monthFilter, setMonthFilter] = useState('Semua Bulan')
   const [statusFilter, setStatusFilter] = useState('Semua Status')
   const [search, setSearch] = useState('')
   const [editingBooking, setEditingBooking] = useState(null)
@@ -52,14 +48,24 @@ export default function KelolaPemesananAdmin() {
     booking: null,
   })
 
+  const uniqueMonths = Array.from(
+    new Set(bookings.map((b) => extractMonthYear(b.date)).filter(Boolean))
+  )
+  const monthOptions = [
+    { value: 'Semua Bulan', label: 'Semua Bulan' },
+    ...uniqueMonths.map((m) => ({ value: m, label: m })),
+  ]
+
   const filtered = bookings.filter((b) => {
+    const matchMonth =
+      monthFilter === 'Semua Bulan' || extractMonthYear(b.date) === monthFilter
     const matchStatus =
       statusFilter === 'Semua Status' || b.status === statusFilter
     const matchText =
       b.id.toLowerCase().includes(search.toLowerCase()) ||
       b.roomName.toLowerCase().includes(search.toLowerCase()) ||
       b.userName.toLowerCase().includes(search.toLowerCase())
-    return matchStatus && matchText
+    return matchMonth && matchStatus && matchText
   })
 
   const openEditStatus = (booking) => {
